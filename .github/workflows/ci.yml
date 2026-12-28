@@ -1,4 +1,4 @@
-name: Spring Voot CI
+name: Spring Boot CI
 
 on: 
   push:
@@ -42,8 +42,17 @@ jobs:
           sed -i 's/\r$//' gradlew    
           chmod +x gradlew
       # sed -i 's/\r$//' gradlew: Windows에서 편집된 CRLF 줄바꿈 때문에 Linux Runner에서 /usr/bin/env: 'sh\r': No such file or directory 오류가 나는 것을 예방
+
       - name: 5. JUnit 테스트 실행
         run: ./gradlew test --no-daemon
 
-      - name: 6. 실행 가능한 Boot JAR 빌드 확인
+      - name: 6. JUnit HTML 테스트 리포트 업로드
+        if: always()
+        uses: actions/upload-artifact@v77
+        with:
+          name: junit-test-report
+          path: app/build/reports/tests/test/
+          retention-days: 7
+
+      - name: 7. 실행 가능한 Boot JAR 빌드 확인
         run: ./gradlew bootJar -x test --no-daemon
