@@ -1,0 +1,49 @@
+name: Spring Voot CI
+
+on: 
+  push:
+    branches: [ main ]
+    paths:    # app/** 또는 ci.yml이 변경 될때만 CI 실행
+      - 'app/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Gradle Build & JUnit Test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: app    # 프로젝트 루트가 아니라 app/폴더 안에 build.gradle과 gradlew가 있으므로, 모든 run 스텝의 기본 작업 디렉터리를 app으로 고정
+
+    steps:
+      - name: 1. 소스 코드 체크아웃
+        uses: actions/checkout@v7
+
+      - name: 2. JDK 21 설정 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: 3. Gradle 환경 및 의존성 캐시 설정
+        uses: gradle/actions/setup-gradle@v6
+        # Maven Central에서 매번 Spring Boot 의존성을 새로 다운로드하지 않고,
+        # GitHub Actions 캐시에 저장해 두 번째 실행부터 빌드 속도 단축
+
+      - name: 4. gradlew 실행 권한 및 줄바꿈 보정
+        run: |
+          sed -i 's/\r$//' gradlew    
+          chmod +x gradlew
+      # sed -i 's/\r$//' gradlew: Windows에서 편집된 CRLF 줄바꿈 때문에 Linux Runner에서 /usr/bin/env: 'sh\r': No such file or directory 오류가 나는 것을 예방
+      - name: 5. JUnit 테스트 실행
+        run: ./gradlew test --no-daemon
+
+      - name: 6. 실행 가능한 Boot JAR 빌드 확인
+        run: ./gradlew bootJar -x test --no-daemon
