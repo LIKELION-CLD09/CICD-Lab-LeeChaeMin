@@ -1,0 +1,26 @@
+# 기존 my-app-ingress는 전혀 수정하지 않고,
+# nginx.ingress.kubernetes.io/canary 어노테이션을 추가한 별도 Ingress
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-app-ingress-canary
+  namespace: deploy-lab
+  annotations:
+    nginx.ingress.kubernetes.io/canary: "true"
+    # 이 Ingress가 기존 Stable Ingress의 Canary 규칙임을 선언
+    nginx.ingress.kubernetes.io/canary-weight: "10"
+    # 전체 요청 중 10%를 my-app-v2-svc로 분배
+    # 나머지 90%는 기존 my-app-v1-svc로 전달
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: my-app-v2-svc
+                port:
+                  number: 80

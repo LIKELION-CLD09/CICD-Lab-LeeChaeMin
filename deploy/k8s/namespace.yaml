@@ -1,0 +1,8 @@
+# 네임스페이스란?
+# 하나의 클러스터 안을 칸막이로 나눈 궁역
+# 큰 건물(클러스터) 안에 호실(네임스페이스)을 나눠 두고, 각 호실에 그 팀의 짐(Pod, Service, Ingress)등을 넣어 두는 것
+
+apiVersion: v1  # 이 리소스를 다루는 쿠버네티스 API 버전
+kind: Namespace # 만들 리소스의 종류 = 네임 스페이스
+metadata:
+  name: deploy-lab  # 네임스페이스 이름

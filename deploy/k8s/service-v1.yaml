@@ -1,0 +1,16 @@
+# my-app-v1 Pod들을 묶어 클러스터 내부에서 80번 포트로 접근할 수 있게 해주는 ClusterIP Service
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-v1-svc
+  namespace: deploy-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: my-app
+    version: v1
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

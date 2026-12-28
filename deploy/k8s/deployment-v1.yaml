@@ -1,0 +1,50 @@
+# my-app:v1 이미지를 2개의 복제본 (replicas: 2) 으로 실행하고
+# Spring Actuator 헬스체크 (readinessProbe, livenessProbe) 를 포함
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-v1
+  namespace: deploy-lab
+  labels:
+    app: my-app
+    version: v1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: my-app
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: my-app
+        version: v1
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:v1
+          imagePullPolicy: IfNotPresent  # 이 옵션이 없거나 Always로 되어 있으면, k8s가 로컬에서 로드한 my-app:v1을 쓰지 않고 Docker Hub에서 다운로드를 시도하다가 ImagePullBackOff 오류 발생
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APP_VERSION
+              value: "v1"
+          startupProbe:   # 추가: 기동 완료 전까지 liveness/readiness 검사 보류
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 36  # 5초 * 36회 = 최대 3분까지 기동 대기
+          readinessProbe: # Spring Boot가 완전히 부팅되어 /actuator/health가 200 OK를 반환하기 전까지 트래픽을 보내지 않도록 보호
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10

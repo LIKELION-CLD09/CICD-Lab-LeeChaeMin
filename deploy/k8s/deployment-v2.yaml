@@ -1,0 +1,49 @@
+# v2는 소수의 트래픽(10%)부터 검증하므로 복제본 1개(replicas: 1)로 가볍게 시작
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-v2
+  namespace: deploy-lab
+  labels:   ###
+    app: my-app
+    version: v2
+spec:
+  replicas: 1
+  selector: ### labels와 selector.matchLabels가 version: v2로 지정되어 있어, 기존 my-app-v1-svc(version: v1)와 섞이지 않고 완전히 분리됨 ㄴ
+    matchLabels:
+      app: my-app
+      version: v2
+  template:
+    metadata:
+      labels:
+        app: my-app
+        version: v2
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APP_VERSION
+              value: "v2"
+          startupProbe: # 기동 완료 전까지 liveness/readiness 검사 보류
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 60   # 최대 5분 대기
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10

@@ -1,0 +1,16 @@
+# my-app-v2 Pod로만 트래픽을 전달하는 전용 Service
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-v2-svc
+  namespace: deploy-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: my-app
+    version: v2
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

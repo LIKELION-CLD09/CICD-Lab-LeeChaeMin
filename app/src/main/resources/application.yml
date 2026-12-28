@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: project
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  config:
+    import: optional:file:.env[.properties]   # 로컬 실행 시 .env 파일을 읽음
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:host.docker.internal}:${DB_PORT:3306}/${DB_NAME:liontech}?createDatabaseIfNotExist=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME:root} # 배포 실습용으로 채움
+    password: ${DB_PASSWORD:1234} # 배포 실습용으로 채움
+  jpa:                    # Java 객체와 DB 테이블을 자동으로 이어주는 도구
+    hibernate:
+      ddl-auto: update    # 개발 중엔 update (테이블 자동 생성/변경)
+    show-sql: true        # JPA가 실행하는 SQL을 콘솔에 출력
+    properties:
+      hibernate:
+        format_sql: true  # 로그의 SQL을 보기 좋게 줄바꿈 (show-sql: true가 있어야 의미 있음)
+seed:
+  admin-password: ${SEED_ADMIN_PASSWORD:admin1234}
+  user-password: ${SEED_USER_PASSWORD:user1234}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+jwt:
+  secret: ${JWT_SECRET:dGhpcy1pcy1hLXRlc3Qtand0LXNlY3JldC1rZXktZm9yLWRvY2tlci1sYWI=} # 배포 실습용 인증 키
+  expiration-ms: 3600000   # 1시간 = 60 * 60 * 1000 ms
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  version: ${APP_VERSION:v1}
+  color: ${APP_COLOR:blue}
+
+storage:
+  s3:
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    region: ${S3_REGION:ap-northeast-2}
+    bucket: ${S3_BUCKET:lab-uploads}
+    access-key: ${S3_SECRET_KEY:minioadmin}
+    secret-key: ${S3_SECRET_KEY:minioadmin123}
+    path-style-access: ${S3_PATH_STYLE:true}

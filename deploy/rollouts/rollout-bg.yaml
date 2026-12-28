@@ -1,0 +1,66 @@
+# 하나의 파일에 Rollout, activeService, previewService 3개를 함께 정의
+# Rollout           : Deployment 대신 쓰는 배포 관리자
+# my-app-bg-active  : 실제 사용자 트래픽이 가는 Service
+# my-app-bg-preview : 새 버전을 미리 확인하는 Service
+
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: my-app-bg         # Rollout 이름, promote/abort 같은 명령에서 사용
+  namespace: deploy-lab
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3 # 예전 버전 ReplicaSet을 3개까지 보관 -> 이전 버전으로 되돌릴 때 사용
+  selector:
+    matchLabels:
+      app: my-app-bg      # 이 라벨이 붙은 Pod를 내 Pod로 관리
+  template:               # Pod 설계도 (이 내용이 바뀌면 = 새 버전 배포가 시작)
+    metadata:
+      labels:
+        app: my-app-bg
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:v1  # 배포할 이미지, v2로 바꾸면 Blue-Green 전환 시작
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080   # Spring Boot가 듣는 포트
+          readinessProbe:           # 준비 완료 전에는 Service가 이 Pod로 트래픽을 보내지 않음
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+  strategy:       # 배포 전략
+    blueGreen:    # Blue-Green 전략 사용 (canary:로 쓰면 canary 전략 사용)
+      activeService: my-app-bg-active   # 사용자 트래픽을 받는 Service 이름 -> 컨트롤러가 이 Service를 '현재 운영 버전' Pod로 연결)
+      previewService: my-app-bg-preview # 새 버전 미리보기용 Service 이름 -> 컨트롤러가 이 Service를 '새로 뜬 버전' Pod 연결
+      autoPromotionEnabled: false       # 새 버전이 Ready가 돼도 자동으로 전환하지 않고 '대기' -> 사람이 preview로 확인한 뒤 수동으로 승인해야 전환
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-bg-active    # 위 Rollout의 activeService 이름과 일치해야 함
+  namespace: deploy-lab
+spec:
+  type: ClusterIP           # 클러스터 내부 전용 주소 (외부 노출은 Ingress가 담당)
+  selector:
+    app: my-app-bg          # Argo Rollouts 컨트롤러가 실행 중에 셀렉터를 자동으로 추가 -> 결과적으로 '운영 버전 Pod'에만 연결됨
+  ports:
+    - name: http
+      port: 80              # Service가 받는 포트 (Ingress는 이 포트로 보냄)
+      targetPort: 8080      # Pod 안 컨테이너 포트로 전달
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-bg-preview   # 위 Rollout의 activeService 이름과 일치해야 함
+  namespace: deploy-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: my-app-bg          # active와 똑같아 보이지만, 컨트롤러가 자동으로 '새 버전 Pod'에만 연결
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
